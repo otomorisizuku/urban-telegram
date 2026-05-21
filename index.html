@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>オークス 2026 AI FULL ANALYSIS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" />
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap');
+        
+        :root {
+            --bg-deep: #05050a;
+            --container-bg: #0b0b16;
+            --card-bg: #121225;
+            --accent-purple: #c084fc;
+            --accent-gold: #facc15;
+            --accent-blue: #38bdf8;
+            --border-color: rgba(192, 132, 252, 0.2);
+        }
+
+        body { 
+            font-family: 'Noto Sans JP', sans-serif; 
+            background-color: var(--bg-deep); 
+            color: #ffffff; 
+            margin: 0; 
+            display: flex;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        /* 画面の左右余白を極限まで削るためのコンテナ設定 */
+        .app-container {
+            width: 100vw;
+            max-width: 600px; /* 横幅を広げてPCでも見やすく調整 */
+            min-height: 100vh;
+            background-color: var(--container-bg);
+            position: relative;
+            box-shadow: 0 0 80px rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid rgba(255, 255, 255, 0.03);
+            border-right: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        /* メインUI */
+        .main-header {
+            padding: 1.25rem 0.5rem 0.75rem; /* 左右余白を狭める */
+        }
+
+        .header-logo {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .header-title-group h2 {
+            font-size: 1.5rem;
+            font-weight: 900;
+            line-height: 1.1;
+            font-style: italic;
+        }
+
+        .header-title-group .year {
+            color: var(--accent-purple);
+            margin-left: 0.4rem;
+        }
+
+        /* セレクターパネル（左右を限界まで広げる） */
+        .config-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.4rem;
+            padding: 0 0.5rem; /* 1remから0.5remへ縮小 */
+            margin-bottom: 0.75rem;
+        }
+
+        .config-item {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 0.4rem 0.6rem;
+            position: relative;
+        }
+
+        .config-label {
+            font-size: 0.6rem;
+            font-weight: 700;
+            color: var(--accent-purple);
+            margin-bottom: 0.15rem;
+            display: block;
+        }
+
+        /* ドロップダウン修正：セレクトボックス自体の視認性・高コントラスト化 */
+        select {
+            background: transparent;
+            width: 100%;
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: #ffffff;
+            border: none;
+            outline: none;
+            appearance: none;
+            cursor: pointer;
+        }
+
+        select option {
+            background-color: #0f0f23 !important; 
+            color: #ffffff !important;
+            padding: 12px;
+            font-weight: 700;
+        }
+
+        /* レポートエリア（左右余白の極小化） */
+        .report-container {
+            margin: 0 0.5rem 0.75rem; /* 左右を0.5remへ */
+            background: transparent;
+            border: 1.5px solid var(--accent-purple);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .report-header {
+            background: rgba(192, 132, 252, 0.12);
+            padding: 0.5rem 0.75rem;
+            border-bottom: 1px solid rgba(192, 132, 252, 0.2);
+            font-size: 0.7rem;
+            font-weight: 900;
+            color: var(--accent-purple);
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .report-content {
+            padding: 0.6rem;
+            background: linear-gradient(180deg, #121225 0%, #0b0b16 100%);
+            min-height: 180px;
+        }
+
+        .report-card {
+            background: rgba(255,255,255,0.02);
+            border-radius: 4px;
+            padding: 0.6rem;
+            margin-bottom: 0.4rem;
+            border-left: 3px solid var(--accent-purple);
+        }
+
+        .report-card.blue { border-left-color: var(--accent-blue); }
+        .report-card.yellow { border-left-color: var(--accent-gold); }
+
+        .card-label {
+            font-size: 0.6rem;
+            font-weight: 700;
+            color: #a78bfa;
+            margin-bottom: 0.15rem;
+        }
+
+        .card-text {
+            font-size: 0.75rem;
+            line-height: 1.45;
+            color: #e2e8f0;
+        }
+
+        /* フェーズ操作ボタン（左右余白の極小化） */
+        .phase-nav {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.3rem;
+            padding: 0 0.5rem; /* 左右を0.5remへ */
+            margin-bottom: 0.75rem;
+        }
+
+        .phase-btn {
+            background: #1e1e38;
+            color: #94a3b8;
+            padding: 0.55rem 0;
+            font-size: 0.75rem;
+            font-weight: 900;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+
+        .phase-btn.active {
+            background: var(--accent-purple);
+            color: white;
+            box-shadow: 0 3px 10px rgba(192, 132, 252, 0.35);
+        }
+
+        /* シミュレーター（左右余白の極小化） */
+        .simulator-area {
+            margin: 0 0.5rem 0.75rem; /* 左右を0.5remへ */
+            background: #15803d; 
+            height: 380px;
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .turf-pattern {
+            position: absolute;
+            inset: 0;
+            background-image: repeating-linear-gradient(90deg, transparent, transparent 35px, rgba(0,0,0,0.04) 35px, rgba(0,0,0,0.04) 70px);
+        }
+
+        .goal-line {
+            position: absolute;
+            right: 12%; /* ゴールラインを少し右に寄せて直線スペースを広く確保 */
+            top: 0;
+            bottom: 0;
+            width: 6px;
+            background: linear-gradient(90deg, rgba(255,255,255,0.1), rgba(255,255,255,0.5));
+            border-right: 2px solid white;
+            z-index: 5;
+        }
+
+        .horse-unit {
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+            font-weight: 900;
+            color: white;
+            border: 1px solid rgba(255,255,255,0.5);
+            transition: all 1.5s cubic-bezier(0.2, 0, 0.2, 1);
+            transform: translateY(-50%);
+            z-index: 10;
+        }
+
+        .horse-unit.selected {
+            transform: translateY(-50%) scale(1.6);
+            box-shadow: 0 0 12px white;
+            z-index: 20;
+        }
+
+        .footer-note {
+            margin: auto 0.5rem 0.75rem; /* 左右を0.5remへ */
+            padding: 0.6rem;
+            background: rgba(255,255,255,0.02);
+            border-radius: 6px;
+            font-size: 0.65rem;
+            color: #64748b;
+            font-style: italic;
+            line-height: 1.35;
+        }
+
+        /* 枠色クラス */
+        .frame-1 { background-color: #ffffff; color: black; }
+        .frame-2 { background-color: #27272a; color: white; }
+        .frame-3 { background-color: #ef4444; color: white; }
+        .frame-4 { background-color: #3b82f6; color: white; }
+        .frame-5 { background-color: #eab308; color: black; }
+        .frame-6 { background-color: #16a34a; color: white; }
+        .frame-7 { background-color: #f97316; color: white; }
+        .frame-8 { background-color: #f472b6; color: black; }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+
+        <!-- メインコンテンツ (初期から表示) -->
+        <div id="main-content" class="flex flex-col flex-grow">
+            
+            <header class="main-header">
+                <div class="header-logo">
+                    <div class="bg-purple-700 p-2.5 rounded shadow-lg shadow-purple-900/50">
+                        <i class="fas fa-venus text-white text-xl"></i>
+                    </div>
+                    <div class="header-title-group">
+                        <h2 class="uppercase tracking-tighter">Oaks<span class="year italic">2026</span></h2>
+                        <p class="text-[8px] font-black tracking-[0.3em] text-purple-400 opacity-80 uppercase">優駿牝馬 AI Simulator</p>
+                    </div>
+                </div>
+            </header>
+
+            <!-- セレクターセクション -->
+            <div class="config-grid">
+                <div class="config-item">
+                    <label class="config-label">出走予定馬</label>
+                    <select id="horse-selector">
+                        <option value="">選択してください</option>
+                    </select>
+                </div>
+                <div class="config-item">
+                    <label class="config-label">馬場状態</label>
+                    <select id="track-condition">
+                        <option value="firm">良 (Firm)</option>
+                        <option value="good">稍重 (Good)</option>
+                        <option value="yielding">重 (Yielding)</option>
+                        <option value="soft">不良 (Soft)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- レポートセクション -->
+            <section class="report-container">
+                <div class="report-header uppercase tracking-widest">
+                    <i class="fas fa-microchip text-[10px]"></i> OAKS 2026 特化解析レポート
+                </div>
+                <div id="report-view" class="report-content">
+                    <div class="py-12 text-center text-gray-500 italic text-xs">
+                        <p>分析対象を選択してください</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- フェーズボタン -->
+            <nav class="phase-nav">
+                <button class="phase-btn active" data-phase="gate">ゲート</button>
+                <button class="phase-btn" data-phase="start">スタート</button>
+                <button class="phase-btn" data-phase="corner">4角</button>
+                <button class="phase-btn" data-phase="goal">ゴール</button>
+            </nav>
+
+            <!-- シミュレーターエリア -->
+            <section class="simulator-area">
+                <div class="turf-pattern"></div>
+                <div class="goal-line"></div>
+                <div id="race-track" class="relative w-full h-full p-4"></div>
+            </section>
+
+            <!-- 注釈 -->
+            <footer class="footer-note">
+                ※提供された各馬のポテンシャル、東京芝2400mの適性、ラップ適応度に基づきシミュレーションを実施。
+            </footer>
+
+        </div>
+    </div>
+
+    <script>
+        // オークス18頭データ (1番ミツカネベネラのデータを最新実績に基づいて訂正)
+        const raceData = [
+            { 
+                no: 1, name: "ミツカネベネラ", frame: 1, win: 45.0,
+                potential: "前走スイートピーSでは逃げ（－①①①）の手を打ち、上がり34.4秒で1着に粘り込んで好走。ただ、G1水準のスピード戦だった阪神JFでは9着（上がり35.5秒・スターアニスから1.2秒差）、クイーンCでは12着（上がり34.7秒・ドリームコアから1.9秒差）と大敗しており、重賞クラスのトップグループとは実力差が否めない。2歳時のアルテミスSでは雨・稍重の中で4番手から進め、上がり34.0秒で走って2着に好走した実績がある。",
+                aptitude: "1枠1番は過去10年複勝率35%で全枠最高の絶好条件。先行力があるためインのコースロスを最小限に抑えられる。全成績は（1-1-0-3）、うち東京芝コース（東芝）成績は（0-1-0-2）と勝ち鞍はないものの2着が1回あり、稍重馬場で（0-1-0-0）と連対実績を示す。ただしモーリス産駒の芝2400m延長は距離的な壁が想定され、良馬場の超高速決着よりは雨や荒れた馬場などの助けが欲しい。",
+                eval: "スイートピーSを逃げて勝利し、重適性の片鱗（アルテミスS2着）はあるが、良馬場でのG1トップクラスのスピード勝負では裏付け不足。絶好の1枠1番を活かした重馬場時の一考までが現実的。"
+            },
+            { 
+                no: 2, name: "レイクラシック", frame: 1, win: 58.0,
+                potential: "矢車賞2着（490kg・上り34.2秒）は距離適性を示すが、相手レベルはオープン下位。東京での実績がなく、G1レベルのスピード・キレへの対応は未知数。未勝利2着・3着後の矢車賞ルートは上積み幅が不透明。",
+                aptitude: "キタサンブラック産駒でスタミナは血統的に問題なし。東京芝コース実績ゼロは大きなマイナス。当該コースデータ0-0-0-0であり、舞台適性の裏付けが完全に不在。",
+                eval: "距離延長そのものへの適性は見込めるが、東京経験ゼロで格上挑戦の側面が強い。データ的な根拠が乏しく現時点での評価は難しい。"
+            },
+            { 
+                no: 3, name: "アランカール", frame: 2, win: 5.5,
+                potential: "父エピファネイアは過去10年でデアリングタクト1着・ステレンボッシュ2着と実績のある種牡馬。母シンハライトは2016年オークス馬であり、血統的な裏付けは二重に存在する。桜花賞5着（上り33.8秒）の末脚は一定 of 質を示した。",
+                aptitude: "差し・追い込み寄りの脚質は東京2400mに合致。武豊騎手との連対率40%は高水準。馬体重430kgはやや軽量で、2400mの持続力に若干の不安。斉藤師「調整が難しい馬」という言及は仕上げ面の注意点。",
+                eval: "血統と騎手の信頼度は全馬中でも上位。桜花賞5着からの逆転はデータ上も先例あり。馬体重の最終確認が判断の鍵になる。"
+            },
+            { 
+                no: 4, name: "ロングトールサリー", frame: 2, win: 88.0,
+                potential: "矢車賞7着（上り34.9秒）は明らかな失速。調教師が「全く走り切れていなくて、原因はつかみきれていない」と発言しており、能力を発揮できなかった原因が不明確なまま本番を迎える。",
+                aptitude: "キタサンブラック産駒・496kgの大型馬でスタミナは問題ないはず。ただし2枠4番は過去10年複勝率10.5%と低調。前走先行策（④④⑤④）からの差し・追い込み転換が求められる東京向きのレースで、戸崎騎手がどう乗るかが焦点。",
+                eval: "前走の不可解大敗と原因不明という二重のリスクがある。福永調教師の管理馬でオークス実績はあるが、現状では積極的な評価は困難。"
+            },
+            { 
+                no: 5, name: "リアライズルミナス", frame: 3, win: 12.0,
+                potential: "フローラS3着（上り33.4秒）は末脚の質を示した。前走はスタートから後方の差し競馬で、ラスト失速なく33.4秒は高評価に値する。橋口師「前回を使っての上積みが見込める」と上向きの状態を示唆。",
+                aptitude: "東京芝2000mを経験済みで2400m延長もシルバーステート産駒として対応可能。橋口師「距離は延びて良さそう」のコメントは強い根拠。ただしフローラS組は「前走1着」でない場合のデータ的裏付けは弱まる点を留意。",
+                eval: "末脚の質と距離適性は揃っており条件は合う。前走3着（1着ではない）という点がフローラS組の「ほぼ100%」データには該当しないが、軽視できない一頭。"
+            },
+            { 
+                no: 6, name: "ロンギングセリーヌ", frame: 3, win: 64.0,
+                potential: "フラワーC2着の実績はあるが、桜花賞18着（上り37.3秒）は惨配。スピード不足が明確に露呈したレースであり、G1レベルでのスピード適性に疑問。「前走は内容が良くなかった」では済まない数字。",
+                aptitude: "3枠は過去10年複勝率5.3%で全枠最低水準。さらに竹内師が「前に行けるタイプ」と明言しており、先行脚質は東京2400mの構造と真逆。先行策での好走は過去10年でソウルスターリング（2着発進）など限定的。",
+                eval: "枠・脚質・前走内容の三点がデータと合致しない。雨馬場なら浮上の余地があるとのコメントだが、良馬場G1では積極的な評価は難しい。"
+            },
+            { 
+                no: 7, name: "スタニングレディ", frame: 4, win: 72.0,
+                potential: "フローラS9着（上り34.6秒）は評価できる結果ではない。「気が入って引っかかっていた」という折り合い難は2400mでは深刻なリスク。阪神JF・フローラSと重賞では結果を残せていない。",
+                aptitude: "4枠は過去10年複勝率25%と比較的良好。ただし折り合い問題が東京の長距離で解消されるかが最大の疑問。高木師「うまくためられれば」と前置きしている点は不安要素。",
+                eval: "折り合い難がすべてのリスクの根本。フローラSで前走経験を積んだとはいえ、前走9着では上積み論拠も薄い。現状評価は下位。"
+            },
+            { 
+                no: 8, name: "スマートプリエール", frame: 4, win: 8.5,
+                potential: "フラワーC1着（上り34.0秒）で重賞タイトルを獲得。エピファネイア産駒で距離適性は血統的に保証。「心肺機能が高い、2400mをこなせる可能性は大いにある」という騎手コメントは具体的な根拠として評価できる。",
+                aptitude: "4枠は過去10年複勝率25%と良好。差し脚質は東京向き. フラワーCからのオークス参戦はスタニングローズ（2022年2着）の前例あり。東京芝での実績は少ないが、舞台適性を否定する材料もない。",
+                eval: "血統・末脚の質・調教師コメントがすべてプラス方向を向いており、評価は上位。フラワーC→オークスのルートは少数派だが過去の好走例が存在し、軽視は禁物。"
+            },
+            { 
+                no: 9, name: "トリニティ", frame: 5, win: 15.0,
+                potential: "矢車賞1着（上り34.0秒）で2200m適性を証明。3戦2勝1敗でまだ底を見せていない。サートゥルナーリア産駒は末脚の持続力が期待できる系統。調教師が「オークスを見据えて矢車賞から使ってきた」と戦略的選択を明かしている。",
+                aptitude: "東京コース実績はゼロだが、距離適性は問題ないと陣営が明言。矢車賞組はタガノアビー（2025年3着）・ハギノピリナ（2021年3着）とオークス好走の前例あり。",
+                eval: "陣営の確信度は高く、距離適性は疑いない。東京未経験と人気薄が想定される点を踏まえると、条件が揃えば穴候補として面白い存在。"
+            },
+            { 
+                no: 10, name: "スターアニス", frame: 5, win: 3.2,
+                potential: "桜花賞1着（上り33.7秒）は全馬中最高の実績。過去10年の桜花賞1着→オークス1着馬は複数（アーモンドアイ・ソウルスターリング・デアリングタクト・リバティアイランド・チェルヴィニア）存在し、最強のステップ。高野師「桜花賞より状態がいい」。",
+                aptitude: "父ドレフォンはスプリント〜マイル系統であり、2400mへの血統的対応は過去10年の好走父系（ハービンジャー・エピファネイア等）と大きく異なる。高野師自身も「やってみないとわからない」と距離不安を認めている。",
+                eval: "前走実績は全馬最上位だが、父系統の距離適性は唯一かつ最大のリスク。「血統的前例のない桜花賞馬」として評価の難しさが残る。1人気想定で過去10年の勝率60%は高い。"
+            },
+            { 
+                no: 11, name: "アメティスタ", frame: 6, win: 28.0,
+                potential: "フラワーC4着（上り34.6秒）はG3水準での入着。菜の花賞1着はあるが、重賞で結果を出しきれていない。牧浦師「まだ細くて体がしっかりしていない」と馬体の未完成さを認めており、成長途上の馬という位置付け。",
+                aptitude: "キタサンブラック産駒でスタミナは期待できる。「ゆったりしたリズムで運べる」というコメントはプラス。ただし東京芝での実績がなく（東芝0-0-0-0）、舞台適性の確認はできていない。",
+                eval: "馬体の成長と舞台適性の証明が同時に問われる。潜在能力は一定あるが、G1を勝ちきるための裏付けが現時点では不足。"
+            },
+            { 
+                no: 12, name: "ドリームコア", frame: 6, win: 4.8,
+                potential: "東京芝3戦3勝（全左回り3勝）でコース適性は全馬中最高水準。ルメール騎手は過去10年オークス4勝。桜花賞9着（上り34.4秒）は阪神マイルで外枠から届かなかった形で、東京替わりで本来の末脚が引き出せる可能性。",
+                aptitude: "東京芝への適性は実績で証明済み。父キズナのオークス好走実績もあり（ライトバック3着・ハギノピリナ3着）。6枠12番は過去10年複勝率10%とやや低めだが、騎乗能力で補える範囲。",
+                eval: "桜花賞9着からの逆転はデータ上少ないが、東京適性の圧倒的な高さとルメール騎手の実績が反証材料になる。軸として使えるかは桜花賞の内容の解釈次第。"
+            },
+            { 
+                no: 13, name: "エンネ", frame: 7, win: 6.2,
+                potential: "フローラS2着（上り32.8秒）はこのメンバー随一の末脚。わずかキャリア3戦で底を見せておらず、成長余地も大きい。前担当騎手ディー「距離が延びたほうがいい」という発言は具体的な評価として重い。",
+                aptitude: "東京芝2000mを経験済みで2400m延長も歓迎。7枠は過去10年複勝率26.7%と良好. ただし馬体重516kg（-8kg）の大幅減は当日の状態確認が必要。キャリアの浅さと枠のロスが懸念。",
+                eval: "末脚の爆発力はこのメンバーで最上位候補。フローラS2着という位置付けは「1着ではない」点で過去の完全一致データとは異なるが、末脚の質だけで評価すれば上位の資格あり。"
+            },
+            { 
+                no: 14, name: "ソルパッサーレ", frame: 7, win: 140.0,
+                potential: "忘れな草賞10着（上り37.0秒）は明確な惨敗。四位師「前走は普通の競馬をしすぎた」と反省を述べるが、上り37.0秒は失速の深刻さを示している。「悪いところが見つかった」という発言は課題の存在を認めるもの。",
+                aptitude: "距離適性については師も「長いところの距離はいいと思う」とポジティブ。ただし前走での惨敗からの巻き返しをデータで支持する根拠は乏しい。忘れな草賞10着→オークス好走は過去10年に見当たらない。",
+                eval: "前走の大敗が最大の評価の障壁。データ的根拠が薄く、現時点での積極的な評価は困難。"
+            },
+            { 
+                no: 15, name: "アンジュドジョワ", frame: 7, win: 18.5,
+                potential: "キャリア2戦2勝で底を見せていない。「以前よりもバランス良く走ることができている」という福永師のコメントは馬の成長を具体的に示す。君子蘭賞1着（阪神芝1800m）から直接オークス参戦の上積みに期待。",
+                aptitude: "キタサンブラック産駒で距離適性は問題なし。東京芝コース実績なし（東芝0-0-0-0）が唯一の不安。2戦のみのキャリアでG1の大舞台をこなせるかは未知数。",
+                eval: "伸びしろと成長力は評価できるが、裏付けとなるデータが少なすぎる。キャリア2戦でG1制覇はロマンがあるが、評価根拠は薄い。"
+            },
+            { 
+                no: 16, name: "ジュウリョクピエロ", frame: 8, win: 10.5,
+                potential: "忘れな草賞1着（3戦3勝）で着実に実績を積み上げ。オルフェーヴル産駒のスタミナは過去のゴールドシップ系好走例（ユーバーレーベン1着・ウインマイティー3着）が示す系統的な裏付けあり。今村騎手「動きの質がすごく良くなっている」。",
+                aptitude: "忘れな草賞→オークスは過去に2頭好走の実績があるルート。ただし8枠16番は過去10年複勝率10%と低く、今村騎手も「最初のコーナーでどこにいるかがカギ」と認めている。",
+                eval: "実力とデータの両面で好走の根拠はある。最大の懸念は大外枠。馬体重の減少傾向（今村騎手は否定）と枠の不利を乗り越えられるかが評価の分岐点。"
+            },
+            { 
+                no: 17, name: "スウィートハピネス", frame: 8, win: 110.0,
+                potential: "桜花賞13着（上り34.7秒）は明確な大敗。エルフィンS1着はあるが、G1では複数回結果を出せていない。北出師「追えば追うほど伸びるタイプ。距離延長で良さが出れば」と期待を述べるが、データの裏付けは薄い。",
+                aptitude: "リアルインパクト産駒の2400m適性は未実績。8枠17番は複勝率の低い枠帯。「抜群の動き」という最終追い切りのコメントは好材料だが、実績との乖離が大きい。",
+                eval: "前走大敗とG1未通用の実績から、現状では積極的な評価の根拠に乏しい。調教の動きがよくても、レースでの結果との相関は限定微。"
+            },
+            { 
+                no: 18, name: "ラフターラインズ", frame: 8, win: 2.8,
+                potential: "フローラS1着（上り32.8秒）はこのメンバー最速クラスの末脚。全戦で上り最速を記録しており、末脚の安定性は際立っている。レーン騎手「ベリーグッド。余裕を持って仕上がっている」と状態面も良好。",
+                aptitude: "東京芝2000mを1着で経験済み。2400m延長についてレーン騎手「2000mでゴールまでしっかり脚を見せてくれた」とポジティブ評価。フローラS1着→オークス複勝率はデータ上ほぼ100%。唯一の懸念は8枠18番の大外枠（複勝率10%）。",
+                eval: "データ面でのフローラS1着実績・末脚の質・騎手実績がすべて揃い、このメンバーで最もデータ条件を満たす馬。大外枠の不利が唯一のマイナス材料で、距離ロスを最小化できれば評価はトップ。"
+            }
+        ];
+
+        // 期待度アルゴリズム
+        const logicBonus = { 18:45, 10:43, 12:40, 3:38, 8:36, 13:35, 5:30, 9:25, 16:22, 15:18, 11:15, 1:12, 2:10, 7:8, 4:6, 17:4, 6:2, 14:1 };
+        let activeHorses = [];
+
+        // 初期セットアップ
+        function initApp() {
+            const sel = document.getElementById('horse-selector');
+            const track = document.getElementById('race-track');
+            track.innerHTML = '';
+            raceData.forEach(h => {
+                const opt = document.createElement('option');
+                opt.value = h.no; opt.textContent = `${String(h.no).padStart(2, '0')}. ${h.name}`;
+                sel.appendChild(opt);
+
+                const el = document.createElement('div');
+                el.className = `horse-unit frame-${h.frame}`;
+                el.id = `h-${h.no}`;
+                el.innerHTML = h.no;
+                el.onclick = () => { sel.value = h.no; selectHorse(h.no); };
+                track.appendChild(el);
+                activeHorses.push({ el, ...h });
+            });
+            updatePositions('gate');
+        }
+
+        // 馬選択時の詳細描画
+        function selectHorse(no) {
+            const h = activeHorses.find(x => x.no == no);
+            if (!h) return;
+            activeHorses.forEach(x => x.el.classList.remove('selected'));
+            h.el.classList.add('selected');
+
+            document.getElementById('report-view').innerHTML = `
+                <div class="animate-in fade-in slide-in-from-bottom-2 duration-500">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="w-7 h-7 flex items-center justify-center rounded-full frame-${h.frame} text-xs font-black">${h.no}</span>
+                        <h4 class="text-md font-black text-white">${h.name}</h4>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="report-card">
+                            <div class="card-label">ポテンシャル診断</div>
+                            <div class="card-text">${h.potential}</div>
+                        </div>
+                        <div class="report-card blue">
+                            <div class="card-label">東京2400m 舞台適性</div>
+                            <div class="card-text">${h.aptitude}</div>
+                        </div>
+                        <div class="report-card yellow">
+                            <div class="card-label">総合評価（200字程度）</div>
+                            <div class="card-text">${h.eval}</div>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        // コース内の位置調整
+        function updatePositions(phase) {
+            const rowH = 100 / 19;
+            activeHorses.forEach(h => {
+                const scoreRank = Object.keys(logicBonus).sort((a,b) => logicBonus[b] - logicBonus[a]).indexOf(h.no.toString());
+                let x = 4;
+                if (phase === 'start') x = 10 + (Math.random() * 8);
+                else if (phase === 'corner') x = 35 + (Math.random() * 15);
+                else if (phase === 'goal') x = 60 + (17 - scoreRank) * 1.5 + (Math.random() * 3);
+                
+                h.el.style.top = `${h.no * rowH}%`;
+                h.el.style.left = `${x}%`;
+            });
+            document.querySelectorAll('.phase-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.phase === phase);
+            });
+        }
+
+        window.onload = function() {
+            initApp();
+        };
+
+        document.getElementById('horse-selector').onchange = (e) => selectHorse(e.target.value);
+        document.getElementById('track-condition').onchange = (e) => {
+            document.getElementById('race-track').parentElement.className = `absolute inset-0 turf-surface turf-${e.target.value}`;
+        };
+        document.querySelectorAll('.phase-btn').forEach(btn => {
+            btn.onclick = () => updatePositions(btn.dataset.phase);
+        });
+    </script>
+</body>
+</html>
